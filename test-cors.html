@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+const key = 'PKIW7MEKUQZTH34EFF6W3UZLUZ';
+const secret = 'EqyBE21atHWmbpofT6rE3o4z5HVU6evCsapCLre8gJrH';
+fetch('https://paper-api.alpaca.markets/v2/options/contracts?underlying_symbols=AAPL&status=active&limit=1', {
+    headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret }
+})
+.then(r=>r.json())
+.then(d=>console.log('Contracts:', d))
+.catch(console.error);
+
+fetch('https://data.alpaca.markets/v1beta1/options/snapshots/AAPL?feed=indicative&limit=1', {
+    headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret }
+})
+.then(r=>r.json())
+.then(d=>console.log('Snapshots:', d))
+.catch(console.error);
+</script>
+</body>
+</html>

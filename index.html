@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rajesh Analytics | Financial Terminal</title>
+
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
+      } catch (e) { document.documentElement.classList.add('dark'); }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], tabular: ['Inter', 'sans-serif'] },
+          colors: { 
+            cyber: { 
+              red: '#ff2d2d', darkred: '#cc0000', blue: '#00d4ff', 
+              green: '#2ee37e', amber: '#ffb800', bg: '#000000', 
+              panel: 'rgba(15, 15, 15, 0.85)', lightbg: '#f9fafb', 
+              lightpanel: 'rgba(255, 255, 255, 0.85)' 
+            } 
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.8.1/nouislider.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.8.1/nouislider.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script src="https://unpkg.com/@msgpack/msgpack/dist.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="00-supabase-auth.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="font-sans bg-cyber-lightbg dark:bg-cyber-bg text-gray-800 dark:text-gray-200 antialiased selection:bg-cyber-red selection:text-white">
+
+  <div class="cyber-bg"></div>
+  <div class="min-h-screen px-3 py-4 md:px-8 md:py-6 max-w-[1800px] mx-auto relative flex flex-col gap-4 md:gap-6">
+
+    <!-- Header -->
+    <header class="flex flex-col gap-4 md:gap-5 z-50 relative glass-panel rounded-2xl p-3 md:p-6">
+      <div class="flex flex-col xl:flex-row justify-between items-center gap-4 xl:gap-6 w-full">
+        <!-- Logo & Settings Row -->
+        <div class="flex justify-between items-center w-full xl:w-auto shrink-0">
+          
+          <div class="group relative flex items-center cursor-pointer select-none" onclick="window.location.reload()" title="System Reboot / Home">
+            <div class="flex flex-col justify-center -space-y-0.5 transition-transform duration-300 group-hover:scale-[1.02]">
+               <h1 class="text-3xl md:text-[38px] font-black uppercase tracking-tighter italic flex items-baseline leading-none">
+                  <span class="text-gray-900 dark:text-white drop-shadow-sm transition-colors">
+                    RAJESH
+                  </span>
+                  <span class="text-cyber-red ml-1.5 drop-shadow-sm">
+                    LABS
+                  </span>
+               </h1>
+               <div class="text-[9.5px] font-bold text-gray-500 dark:text-gray-400 tracking-[0.35em] uppercase pl-0.5 mt-1 group-hover:text-cyber-red transition-colors duration-300">
+                  Advanced AI Terminal
+               </div>
+            </div>
+          </div>
+
+          <div class="flex xl:hidden items-center gap-2 relative">
+            <button id="settingsDropdownToggleMobile" onclick="document.getElementById('settingsDropdownMenuMobile').classList.toggle('hidden')" class="flex items-center gap-1.5 px-3 py-2 rounded-full border border-gray-300 dark:border-white/10 bg-white/50 dark:bg-black/30 hover:bg-white/80 dark:hover:bg-white/10 transition-all text-[10px] font-bold tracking-wide uppercase text-gray-900 dark:text-white">
+              <i class="ph-bold ph-gear text-base"></i> <span class="hidden sm:inline">Settings</span>
+            </button>
+            <div id="settingsDropdownMenuMobile" class="hidden absolute top-full right-0 mt-2 w-48 bg-white/90 dark:bg-black/90 backdrop-blur-md border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden shadow-2xl z-[100]">
+              <div class="flex flex-col p-2 gap-1">
+                <button id="themeToggleMobile" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-gray-900 dark:text-white">
+                  <i class="ph-bold ph-sun text-base dark:hidden text-orange-500"></i>
+                  <i class="ph-bold ph-moon text-base hidden dark:block text-cyber-blue"></i>
+                  <span class="dark:hidden">Dark Mode</span><span class="hidden dark:inline">Light Mode</span>
+                </button>
+                <button id="settingsButtonMobile" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-gray-900 dark:text-white">
+                  <i class="ph-bold ph-gear text-base"></i> API
+                </button>
+                <button id="loginBtnMobile" onclick="showAuthModal()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-cyber-blue">
+                  <i class="ph-bold ph-user text-base"></i> Login
+                </button>
+                <div id="userProfileMobile" class="hidden flex flex-col gap-1 w-full">
+                  <button onclick="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-cyber-red">
+                    <i class="ph-bold ph-sign-out text-base"></i> Sign Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full max-w-2xl flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="w-full relative flex-1">
+            <div class="relative group">
+              <i class="ph-bold ph-magnifying-glass absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-cyber-red transition-colors text-lg md:text-xl"></i>
+              <input type="text" id="symbolInput" placeholder="SYMBOL (e.g. NVDA)" autocomplete="off" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded-xl py-2.5 md:py-3 pl-10 md:pl-12 pr-4 text-sm md:text-base text-gray-900 dark:text-white uppercase tracking-wider font-semibold focus:outline-none focus:border-cyber-red focus:ring-1 focus:ring-cyber-red transition-all shadow-inner">
+            </div>
+            <div id="suggestionsContainer" class="hidden absolute top-full left-0 right-0 mt-2 bg-white/90 dark:bg-black/90 backdrop-blur-md border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden shadow-2xl z-[100] max-h-64 overflow-y-auto"></div>
+          </div>
+          <div class="w-full sm:w-auto flex justify-end shrink-0 mt-1 sm:mt-0">
+            <div id="openWatchlistBtn" class="nb-10__bar cursor-pointer transition-transform hover:scale-[1.02] active:scale-95 shadow-sm">
+               <div class="nb-10__pill" style="width: calc(100% - 12px);"></div>
+               <div class="nb-10__link text-gray-900 dark:text-white text-[10px] md:text-xs font-bold uppercase tracking-widest w-full justify-center">
+                 <i class="ph-bold ph-list-star text-cyber-red mr-1.5 text-base md:text-lg drop-shadow-sm"></i> Watchlists
+               </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hidden xl:flex items-center gap-3 shrink-0 relative">
+          <button id="settingsDropdownToggle" onclick="document.getElementById('settingsDropdownMenu').classList.toggle('hidden')" class="flex items-center gap-2 px-5 py-2.5 rounded-full border border-gray-300 dark:border-white/10 bg-white/50 dark:bg-black/30 hover:bg-white/80 dark:hover:bg-white/10 transition-all text-xs font-bold tracking-wide uppercase text-gray-900 dark:text-white">
+            <i class="ph-bold ph-gear text-lg"></i> Settings
+          </button>
+          <div id="settingsDropdownMenu" class="hidden absolute top-full right-0 mt-2 w-56 bg-white/90 dark:bg-black/90 backdrop-blur-md border border-gray-200 dark:border-white/10 rounded-xl overflow-hidden shadow-2xl z-[100]">
+            <div class="flex flex-col p-2 gap-1">
+              <button id="themeToggle" class="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-gray-900 dark:text-white">
+                  <i class="ph-bold ph-sun text-lg dark:hidden text-orange-500"></i>
+                  <i class="ph-bold ph-moon text-lg hidden dark:block text-cyber-blue"></i>
+                  <span class="dark:hidden">Dark Mode</span><span class="hidden dark:inline">Light Mode</span>
+              </button>
+              <button id="settingsButton" class="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-gray-900 dark:text-white">
+                  <i class="ph-bold ph-gear text-lg"></i> API
+              </button>
+              <button id="loginBtn" onclick="showAuthModal()" class="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-cyber-blue">
+                  <i class="ph-bold ph-user text-lg"></i> Login
+              </button>
+              <div id="userProfile" class="hidden flex flex-col gap-1 w-full">
+                  <div class="px-3 py-1 text-[10px] text-gray-500 font-bold uppercase truncate" id="userEmail"></div>
+                  <button onclick="signOut()" class="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase text-cyber-red">
+                      <i class="ph-bold ph-sign-out text-lg"></i> Sign Out
+                  </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="flex justify-start sm:justify-center w-full mt-2 overflow-x-auto hide-scroll-x">
+        <nav class="nb-10__bar hide-scroll-x" id="primaryNav" aria-label="Primary">
+          <span class="nb-10__pill" id="nb-10-pill" aria-hidden="true"></span>
+            <a class="nb-10__link nav-btn locked text-[10px] sm:text-xs" data-view="dashboard" aria-current="page"><i class="ph-bold ph-squares-four mr-1.5"></i> Dashboard</a>
+            <a class="nb-10__link nav-btn locked text-[10px] sm:text-xs" data-view="statements"><i class="ph-bold ph-table mr-1.5"></i> Statements</a>
+            <a class="nb-10__link nav-btn locked text-[10px] sm:text-xs" data-view="projection"><i class="ph-bold ph-brain mr-1.5"></i> Reports(AI)</a>
+            <a class="nb-10__link nav-btn locked text-[10px] sm:text-xs" data-view="valuation"><i class="ph-bold ph-scales mr-1.5"></i> Estimation & Valuation</a>
+            <a class="nb-10__link nav-btn locked text-[10px] sm:text-xs" data-view="options"><i class="ph-bold ph-chart-line-up mr-1.5"></i> Options</a>
+        </nav>
+      </div>
+      <div id="statusToast" class="text-center font-medium text-xs sm:text-sm text-gray-500 min-h-[1.25rem] mt-1 transition-all"></div>
+    </header>
+
+    <main class="relative w-full flex-1 flex flex-col gap-4 md:gap-6">
+      
+      <section id="view-dashboard" class="view-section active flex-col gap-4 md:gap-6 w-full">
+        <div id="dashboardEmptyState" class="glass-panel rounded-2xl p-8 md:p-24 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+          <i class="ph-thin ph-radar text-5xl md:text-6xl text-cyber-red/40 animate-pulse"></i>
+          <h3 class="font-semibold text-sm md:text-lg uppercase tracking-wide text-gray-500">Awaiting Target Symbol</h3>
+        </div>
+
+        <div id="dashboardDataArea" class="hidden flex-col gap-4 md:gap-6 w-full">
+          <div class="bg-[#f8f9fa] dark:bg-[#151a23] border border-gray-200 dark:border-white/5 rounded-2xl p-4 md:p-6 relative overflow-hidden flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 md:gap-6 shadow-sm">
+            <div class="flex items-center gap-4 md:gap-6">
+              <img id="companyLogo" class="hidden w-12 h-12 md:w-16 md:h-16 rounded-xl object-contain bg-white shadow-sm border border-gray-200 p-1" src="" alt="Logo" />
+              <div class="flex flex-col gap-2 md:gap-3 shrink-0">
+                <div class="flex items-center gap-2"><span class="live-dot w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-green-500 dark:bg-cyber-green text-green-500 dark:text-cyber-green"></span><span id="exchangeDisplay" class="text-[10px] md:text-xs uppercase tracking-widest text-gray-500 font-bold"></span></div>
+                <h2 id="companyFullName" class="text-2xl md:text-3xl font-bold uppercase tracking-tight text-gray-900 dark:text-white line-clamp-1"></h2>
+                <div class="flex flex-wrap items-baseline gap-2 md:gap-4 mt-1 md:mt-2"><span id="stockPriceDisplay" class="text-3xl md:text-4xl font-bold tabular-nums tracking-tight text-gray-900 dark:text-[#f8f9fa]"></span><span id="stockChangeDisplay" class="text-base md:text-lg font-bold tabular-nums tracking-tight"></span></div>
+              </div>
+            </div>
+            <div id="statGrid" class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4 w-full xl:w-2/3"></div>
+          </div>
+
+          <div id="chartContainer" class="glass-panel rounded-2xl p-3 md:p-5 flex flex-col min-h-[400px] md:min-h-[600px] transition-all duration-300">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4 mb-3 md:mb-4 pb-3 md:pb-4 border-b border-gray-200 dark:border-white/10 shrink-0">
+              <div class="flex items-center gap-2 md:gap-3"><span class="mini-ticker text-base md:text-lg font-bold tracking-tight text-cyber-red uppercase"></span><span class="text-xs md:text-sm text-gray-500 uppercase tracking-widest font-semibold">Advanced Chart</span></div>
+              <div class="flex flex-wrap items-center gap-2 md:gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                <button id="openCagrBtn" class="shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold glass-btn text-gray-900 dark:text-white shadow-sm transition-all uppercase tracking-wide flex items-center gap-1.5"><i class="ph-bold ph-chart-line-up"></i> CAGR</button>
+                <div class="flex bg-white/30 dark:bg-black/30 rounded-lg p-1 border border-gray-200 dark:border-white/10 overflow-x-auto hide-scroll-x max-w-full">
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="1D">1D</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="1W">1W</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="1M">1M</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold glass-btn text-gray-900 dark:text-white shadow-sm" data-range="1Y">1Y</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="3Y">3Y</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="5Y">5Y</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="10Y">10Y</button>
+                  <button class="td-range-btn shrink-0 px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-range="MAX">MAX</button>
+                </div>
+                <button id="fullscreenBtn" class="p-1.5 md:p-2 rounded-lg bg-white/50 dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-400 transition-colors"><i class="ph-bold ph-arrows-out-simple text-base md:text-lg"></i></button>
+              </div>
+            </div>
+            <div class="flex-1 relative w-full flex flex-col min-h-[300px]" id="chartCanvasWrapper">
+                <div id="tdStatus" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-xs md:text-sm font-medium bg-white/80 dark:bg-black/80 backdrop-blur-md px-3 md:px-4 py-1.5 md:py-2 rounded-lg border border-cyber-red text-cyber-red z-10 hidden shadow-xl whitespace-nowrap"></div>
+                <div style="position:relative; width:100%; height:360px; min-height:280px;"><canvas id="tdStockChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-4 md:p-6">
+            <h3 class="text-xs md:text-sm font-bold text-gray-800 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2 mb-4 md:mb-6"><i class="ph-fill ph-newspaper text-cyber-blue"></i> Recent Headlines</h3>
+            <div id="newsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-statements" class="view-section flex-col gap-4 md:gap-6 w-full">
+        <div class="glass-panel rounded-2xl p-4 md:p-5 flex flex-col gap-4 z-30">
+          <div class="flex flex-col lg:flex-row items-start lg:items-center gap-3 lg:gap-5 justify-between w-full">
+            <div class="flex items-center gap-3 lg:gap-4 pb-2 lg:pb-0 shrink-0 border-b lg:border-none border-gray-200 dark:border-white/10 w-full lg:w-auto">
+              <span class="mini-ticker text-base md:text-lg text-cyber-red font-bold uppercase tracking-tight"></span>
+              <span id="statementTitle" class="text-xs md:text-sm text-gray-500 uppercase tracking-widest font-semibold">Income Statement</span>
+            </div>
+            <div class="flex items-center gap-2 self-end lg:self-auto shrink-0 flex-wrap justify-end">
+              <button id="openComprehensiveCagrBtn" class="shrink-0 px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold glass-btn text-gray-900 dark:text-white shadow-sm transition-all uppercase tracking-wide flex items-center gap-1.5"><i class="ph-bold ph-trend-up text-sm md:text-base"></i> Comp. CAGR</button>
+            </div>
+          </div>
+          <div class="flex-1 flex flex-col gap-4 w-full">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center flex-wrap gap-3">
+              <div class="flex items-center gap-2 w-full sm:w-auto overflow-x-auto hide-scroll-x">
+                <div class="flex items-center gap-2 mr-2">
+                  <div class="flex flex-col shrink-0 gap-1 bg-white/30 dark:bg-black/30 p-1 rounded-lg border border-gray-200 dark:border-white/10">
+                    <button data-stmt="income" class="stmt-btn glass-btn text-gray-900 dark:text-white px-2 md:px-3 py-1 text-[10px] md:text-xs font-bold rounded tracking-wide shadow-sm">Income</button>
+                    <div class="border-b border-black dark:border-white/30 mx-1"></div>
+                    <button data-stmt="margins" class="stmt-btn text-gray-500 hover:text-gray-800 dark:hover:text-white px-2 md:px-3 py-1 text-[10px] md:text-xs font-bold rounded tracking-wide transition-all">Margins</button>
+                  </div>
+                  <div class="flex shrink-0 gap-1 bg-white/30 dark:bg-black/30 p-1 rounded-lg border border-gray-200 dark:border-white/10">
+                    <button data-stmt="balance" class="stmt-btn text-gray-500 hover:text-gray-800 dark:hover:text-white px-2 md:px-3 py-1 text-[10px] md:text-xs font-bold rounded tracking-wide transition-all">Balance Sheet</button>
+                    <button data-stmt="cashflow" class="stmt-btn text-gray-500 hover:text-gray-800 dark:hover:text-white px-2 md:px-3 py-1 text-[10px] md:text-xs font-bold rounded tracking-wide transition-all">Cash Flow</button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex gap-2 items-center w-full sm:w-auto justify-between sm:justify-end overflow-x-auto hide-scroll-x">
+                <div class="flex shrink-0 items-center bg-white/30 dark:bg-black/30 rounded-lg p-1 border border-gray-200 dark:border-white/10">
+                  <button class="unit-btn glass-btn text-gray-900 dark:text-white shadow-sm px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold uppercase transition-all tracking-wide" data-unit="auto">Auto</button>
+                  <button class="unit-btn text-gray-500 hover:text-gray-800 dark:hover:text-white px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold uppercase transition-all tracking-wide" data-unit="M">M</button>
+                  <button class="unit-btn text-gray-500 hover:text-gray-800 dark:hover:text-white px-2 md:px-3 py-1 rounded text-[10px] md:text-xs font-bold uppercase transition-all tracking-wide" data-unit="B">B</button>
+                </div>
+                <div class="flex shrink-0 gap-1 bg-white/30 dark:bg-black/30 p-1 rounded-lg border border-gray-200 dark:border-white/10">
+                  <button data-period="annual" class="period-btn glass-btn text-gray-900 dark:text-white shadow-sm px-2 md:px-3 py-1 text-[10px] md:text-xs font-bold rounded tracking-wide">Annual</button>
+                  <button data-period="quarterly" class="period-btn text-gray-500 px-2 md:px-3 py-1 text-[10px] md:text-xs font-bold rounded tracking-wide">Quarterly</button>
+                </div>
+              </div>
+            </div>
+            <div class="px-2 md:px-3 pt-6 pb-2"><div id="yearSlider"></div></div>
+          </div>
+        </div>
+        
+        <div id="financialsTableWrapper" class="glass-panel rounded-2xl overflow-x-auto min-h-[300px] md:min-h-[400px]">
+          <table id="financialsTable" class="responsive-table w-full text-left border-collapse text-xs md:text-sm min-w-[600px] md:min-w-[800px]"></table>
+        </div>
+
+        <div id="statementsVisualsContainer" class="flex-col gap-4 md:gap-6 w-full flex">
+          <div id="incomeVisualWrapper" class="flex-col gap-4 md:gap-6 w-full flex">
+            <div class="glass-panel rounded-2xl p-4 md:p-5 flex flex-col gap-4 z-30">
+              <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="flex items-center gap-3 border-b sm:border-b-0 sm:border-r border-gray-200 dark:border-white/10 pb-2 sm:pb-0 sm:pr-4">
+                  <span class="text-xs md:text-sm text-gray-500 uppercase tracking-widest font-semibold">Metric Explorer</span>
+                </div>
+                <div class="flex gap-2 bg-white/30 dark:bg-black/30 p-1 rounded-lg border border-gray-200 dark:border-white/10">
+                  <button data-vtype="line" class="vtype-btn text-gray-500 hover:text-gray-900 dark:hover:text-white px-3 py-1 text-[10px] md:text-xs font-bold rounded-md uppercase tracking-wide transition-colors">Line</button>
+                  <button data-vtype="bar" class="vtype-btn glass-btn text-gray-900 dark:text-white shadow-sm px-3 py-1 text-[10px] md:text-xs font-bold rounded-md uppercase tracking-wide transition-colors">Bar</button>
+                </div>
+              </div>
+              <div class="flex-1 flex flex-col gap-4 w-full">
+                 <div class="px-2 md:px-3 pt-4 pb-2"><div id="visualsYearSlider"></div></div>
+              </div>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 md:p-6 flex flex-col min-h-[400px] md:min-h-[600px]">
+              <div id="graphControls" class="flex flex-wrap gap-x-4 md:gap-x-8 gap-y-3 mb-4 md:mb-6 p-3 md:p-4 bg-white/30 dark:bg-black/20 rounded-xl border border-gray-200 dark:border-white/10"></div>
+              <div style="position:relative; width:100%; height:380px; min-height:280px;"><canvas id="visualsChart"></canvas></div>
+            </div>
+          </div>
+          <div id="sankeyWrapper" class="glass-panel rounded-2xl p-4 md:p-6 flex-col gap-4 overflow-hidden relative w-full hidden">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-gray-200 dark:border-white/10 pb-3 md:pb-4 w-full gap-3">
+                  <div class="flex items-center gap-2 md:gap-3">
+                      <i class="ph-bold ph-chart-polar text-lg md:text-xl text-cyber-blue"></i>
+                      <div>
+                        <h3 class="font-bold text-sm md:text-base uppercase tracking-wide text-gray-900 dark:text-white">Margin Flow Analysis</h3>
+                        <p class="text-[10px] md:text-xs text-gray-500 uppercase tracking-widest font-semibold mt-0.5">Waterfall Breakdown</p>
+                      </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                      <span class="text-[10px] md:text-xs text-gray-500 font-bold uppercase tracking-wide">Period:</span>
+                      <select id="sankeyYearSelect" class="bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded-lg px-2 py-1 md:px-3 md:py-1.5 text-[10px] md:text-xs font-bold uppercase text-gray-900 dark:text-gray-100 outline-none cursor-pointer shadow-sm focus:border-cyber-red transition-colors min-w-[80px] md:min-w-[100px]"></select>
+                  </div>
+              </div>
+              <div style="position:relative; width:100%; height:400px; min-height:280px;"><canvas id="sankeyCanvas" class="absolute inset-0 w-full h-full"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-projection" class="view-section flex-col gap-4 md:gap-6 w-full">
+        <div id="projEmptyState" class="glass-panel rounded-2xl p-8 md:p-24 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+          <i class="ph-thin ph-file-search text-5xl md:text-6xl text-cyber-blue/40 animate-pulse"></i>
+          <h3 class="font-semibold text-sm md:text-lg uppercase tracking-wide text-gray-500">Awaiting SEC Filings Data</h3>
+        </div>
+
+        <div id="projDataArea" class="hidden flex-col xl:flex-row gap-4 md:gap-6 w-full items-start">
+          <div class="glass-panel rounded-2xl p-4 md:p-5 w-full xl:w-1/3 flex flex-col gap-4 relative xl:sticky xl:top-6 xl:z-30 max-h-[400px] xl:max-h-[800px] overflow-y-auto hide-scroll-x">
+            <h3 class="text-xs md:text-sm font-bold text-gray-800 dark:text-gray-300 uppercase tracking-wide flex items-center gap-2 border-b border-gray-200 dark:border-white/10 pb-3">
+              <i class="ph-fill ph-files text-cyber-blue"></i> Recent SEC Filings
+            </h3>
+            <div class="flex flex-col gap-4">
+              <div>
+                <h4 class="text-[10px] md:text-xs font-bold text-gray-500 uppercase mb-2 md:mb-3">Quarterly (10-Q)</h4>
+                <div id="qtrFilingsList" class="flex flex-col gap-2"></div>
+              </div>
+              <div>
+                <h4 class="text-[10px] md:text-xs font-bold text-gray-500 uppercase mb-2 md:mb-3">Annual (10-K)</h4>
+                <div id="annFilingsList" class="flex flex-col gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-4 md:p-6 w-full xl:w-2/3 flex flex-col gap-4 md:gap-6 min-h-[400px] md:min-h-[600px] relative z-20 overflow-hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-200 dark:border-white/10 pb-3 md:pb-4 shrink-0">
+              <div class="flex items-center gap-2 md:gap-3">
+                <i class="ph-fill ph-brain text-2xl md:text-3xl text-cyber-red"></i>
+                <div>
+                  <h3 class="font-bold text-base md:text-lg uppercase tracking-wide text-gray-900 dark:text-white">Filing Intelligence</h3>
+                  <p class="text-[10px] md:text-xs text-gray-500">Select a filing to generate an AI-powered summary, metric extraction, and 3D modeling.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                 <button id="earningsCalendarBtn" class="flex items-center gap-1.5 px-3 md:px-4 py-1.5 md:py-2 glass-btn text-gray-900 dark:text-white rounded-lg text-[10px] md:text-xs font-bold uppercase tracking-wide transition-all shadow-[0_2px_10px_rgba(0,212,255,0.3)]">
+                    <i class="ph-bold ph-calendar text-sm md:text-base"></i> <span class="hidden sm:inline">Earnings & EPS</span><span class="sm:hidden">Calendar</span>
+                 </button>
+              </div>
+            </div>
+            
+            <div id="aiAnalysisContent" class="flex-1 flex flex-col items-center justify-center text-center gap-3 md:gap-4 text-gray-500 relative min-h-[300px] md:min-h-[400px]">
+              <i class="ph-thin ph-magic-wand text-4xl md:text-5xl text-gray-400 dark:text-gray-600"></i>
+              <p class="text-xs md:text-sm font-medium uppercase tracking-widest">Select "Analyze AI" on a filing</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-valuation" class="view-section flex-col gap-4 md:gap-6 w-full">
+        <div id="valEmptyState" class="glass-panel rounded-2xl p-8 md:p-24 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+          <i class="ph-thin ph-scales text-5xl md:text-6xl text-gray-400 dark:text-gray-600 animate-pulse"></i>
+          <h3 class="font-semibold text-sm md:text-lg uppercase tracking-wide text-gray-500">Awaiting Target Symbol</h3>
+        </div>
+        <div id="valDataArea" class="hidden flex-col gap-4 md:gap-6 w-full"></div>
+      </section>
+
+      <section id="view-options" class="view-section flex-col gap-4 md:gap-6 w-full">
+        <div id="optionsEmptyState" class="glass-panel rounded-2xl p-8 md:p-24 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+          <i class="ph-thin ph-chart-line-up text-5xl md:text-6xl text-gray-400 dark:text-gray-600 animate-pulse"></i>
+          <h3 class="font-semibold text-sm md:text-lg uppercase tracking-wide text-gray-500">Awaiting Target Symbol</h3>
+          <p class="text-xs md:text-sm text-gray-400">Select a symbol to view options data.</p>
+        </div>
+        <div id="optionsLoadingState" class="hidden glass-panel rounded-2xl p-8 md:p-24 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+          <div class="w-10 h-10 border-4 border-cyber-blue border-t-transparent rounded-full animate-spin"></div>
+          <h3 class="font-semibold text-sm md:text-lg uppercase tracking-wide text-gray-500">Fetching Option Chain...</h3>
+        </div>
+        <div id="optionsDataArea" class="hidden flex-col gap-4 md:gap-6 w-full">
+          <div class="glass-panel rounded-2xl p-4 md:p-6 flex flex-col gap-4 relative overflow-hidden shadow-sm">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-gray-200 dark:border-white/10 pb-4">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-3">
+                  <span class="text-xs md:text-sm text-gray-500 uppercase tracking-widest font-semibold">Options Chain</span>
+                  <span class="live-dot w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                </div>
+                <div class="flex items-baseline gap-3 mt-1">
+                  <h2 id="optionsSymbolDisplay" class="text-2xl md:text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">—</h2>
+                  <div class="flex items-baseline gap-2">
+                    <span id="optionsPriceDisplay" class="text-xl md:text-2xl font-bold tabular-nums text-gray-800 dark:text-gray-200">—</span>
+                    <span id="optionsChangeDisplay" class="text-sm md:text-base font-bold tabular-nums tracking-tight">—</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <div class="flex items-center gap-2">
+                  <label for="optionsStrikeCountSelect" class="text-xs font-bold text-gray-500 uppercase tracking-wide">Strikes:</label>
+                  <select id="optionsStrikeCountSelect" class="bg-white/50 dark:bg-black/50 border border-gray-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-sm font-semibold outline-none cursor-pointer">
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="50">50</option>
+                    <option value="all">All</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label for="optionsExpirationSelect" class="text-xs font-bold text-gray-500 uppercase tracking-wide">Expiration:</label>
+                  <select id="optionsExpirationSelect" class="bg-white/50 dark:bg-black/50 border border-gray-200 dark:border-white/10 rounded-lg px-2 py-1.5 text-sm font-semibold outline-none w-full sm:w-auto cursor-pointer">
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="w-full overflow-x-auto hide-scroll-x mt-2">
+              <table class="w-full text-left border-collapse text-[10px] md:text-xs">
+                <thead>
+                  <tr class="border-b border-gray-200 dark:border-white/10">
+                    <th colspan="6" class="py-2 px-2 text-center text-green-600 dark:text-green-400 font-bold bg-green-50 dark:bg-green-900/20 rounded-tl-lg">CALLS</th>
+                    <th class="py-2 px-4 text-center font-bold text-gray-800 dark:text-gray-200 bg-gray-100 dark:bg-white/5">STRIKE</th>
+                    <th colspan="6" class="py-2 px-2 text-center text-red-600 dark:text-red-400 font-bold bg-red-50 dark:bg-red-900/20 rounded-tr-lg">PUTS</th>
+                  </tr>
+                  <tr class="border-b border-gray-200 dark:border-white/10 text-gray-500 uppercase tracking-wider bg-gray-50/50 dark:bg-white/5">
+                    <th class="py-2 px-2 text-right">Vol</th>
+                    <th class="py-2 px-2 text-right">OI</th>
+                    <th class="py-2 px-2 text-right">IV</th>
+                    <th class="py-2 px-2 text-right">LTP</th>
+                    <th class="py-2 px-2 text-right">Bid</th>
+                    <th class="py-2 px-2 text-right">Ask</th>
+                    <th class="py-2 px-4 text-center font-bold">Price</th>
+                    <th class="py-2 px-2 text-left">Bid</th>
+                    <th class="py-2 px-2 text-left">Ask</th>
+                    <th class="py-2 px-2 text-left">LTP</th>
+                    <th class="py-2 px-2 text-left">IV</th>
+                    <th class="py-2 px-2 text-left">OI</th>
+                    <th class="py-2 px-2 text-left">Vol</th>
+                  </tr>
+                </thead>
+                <tbody id="optionsTableBody" class="font-medium text-gray-800 dark:text-gray-200">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+          <!-- ─── STRATEGY BUILDER ─── -->
+          <div class="glass-panel rounded-2xl p-4 md:p-6 flex flex-col gap-4 relative overflow-hidden shadow-sm">
+
+            <!-- Header row: title + action buttons only -->
+            <div class="flex items-center justify-between gap-3 border-b border-gray-200 dark:border-white/10 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="ph-bold ph-chart-line-up text-cyber-blue text-xl"></i>
+                <div>
+                  <h3 class="text-sm font-black uppercase tracking-widest text-gray-700 dark:text-gray-300">Strategy Builder</h3>
+                  <p class="text-[10px] text-gray-400 mt-0.5">Click any strike row to add a leg — or use presets ↓</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="SB.addLeg({type:'stock',action:'buy',strike:apiCache?.[currentSymbol]?.profile?.q?.price||0,premium:0,qty:100,expiry:'',iv:null})"
+                  style="padding:5px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-radius:8px;border:1px solid rgba(167,139,250,0.5);color:#a78bfa;background:rgba(167,139,250,0.08);cursor:pointer;display:flex;align-items:center;gap:4px;transition:.15s"
+                  onmouseover="this.style.background='rgba(167,139,250,0.18)'" onmouseout="this.style.background='rgba(167,139,250,0.08)'">
+                  <i class="ph-bold ph-plus"></i> Add Stock
+                </button>
+                <button onclick="document.getElementById('sbPresetsPanel').classList.toggle('hidden')"
+                  style="padding:5px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-radius:8px;border:1px solid rgba(100,160,255,0.3);color:#64a0ff;background:rgba(100,160,255,0.07);cursor:pointer;display:flex;align-items:center;gap:4px;transition:.15s"
+                  onmouseover="this.style.background='rgba(100,160,255,0.15)'" onmouseout="this.style.background='rgba(100,160,255,0.07)'">
+                  <i class="ph-bold ph-squares-four"></i> Presets
+                </button>
+                <button onclick="clearStrategyLegs()"
+                  style="padding:5px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-radius:8px;border:1px solid rgba(255,80,80,0.35);color:#ff5050;background:transparent;cursor:pointer;display:flex;align-items:center;gap:4px;transition:.15s"
+                  onmouseover="this.style.background='rgba(255,80,80,0.08)'" onmouseout="this.style.background='transparent'">
+                  <i class="ph-bold ph-trash"></i> Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- Collapsible Presets Panel (hidden by default) -->
+            <div id="sbPresetsPanel" class="hidden flex flex-col gap-2 p-3 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/3">
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#64a0ff;opacity:.7">Options</span>
+                <button onclick="applyPresetStrategy('long_call')"    class="sb-preset-btn">Long Call</button>
+                <button onclick="applyPresetStrategy('long_put')"     class="sb-preset-btn">Long Put</button>
+                <button onclick="applyPresetStrategy('bull_call_spread')" class="sb-preset-btn">Bull Spread</button>
+                <button onclick="applyPresetStrategy('bear_put_spread')"  class="sb-preset-btn">Bear Spread</button>
+                <button onclick="applyPresetStrategy('straddle')"     class="sb-preset-btn">Straddle</button>
+                <button onclick="applyPresetStrategy('strangle')"     class="sb-preset-btn">Strangle</button>
+                <button onclick="applyPresetStrategy('iron_condor')"  class="sb-preset-btn">Iron Condor</button>
+                <button onclick="applyPresetStrategy('butterfly')"    class="sb-preset-btn">Butterfly</button>
+              </div>
+              <div class="h-px bg-gray-200 dark:bg-white/10"></div>
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#a78bfa;opacity:.8">Stock+Options</span>
+                <button onclick="applyPresetStrategy('covered_call')"     class="sb-preset-btn">Covered Call</button>
+                <button onclick="applyPresetStrategy('protective_put')"   class="sb-preset-btn">Protective Put</button>
+                <button onclick="applyPresetStrategy('cash_secured_put')" class="sb-preset-btn">Cash Secured Put</button>
+                <button onclick="applyPresetStrategy('collar')"           class="sb-preset-btn">Collar</button>
+                <button onclick="applyPresetStrategy('married_put')"      class="sb-preset-btn">Married Put</button>
+              </div>
+            </div>
+
+            <!-- Body: Legs + Stats -->
+            <div class="flex flex-col lg:flex-row gap-5">
+              <!-- Legs List -->
+              <div class="flex-1 min-w-0">
+                <div id="sbLegsContainer" class="flex flex-col gap-2 min-h-[80px]">
+                  <div id="sbLegsEmpty" class="flex flex-col items-center justify-center py-8 text-center text-gray-400 dark:text-gray-600 border-2 border-dashed border-gray-200 dark:border-white/10 rounded-xl">
+                    <i class="ph-thin ph-plus-circle text-4xl mb-2"></i>
+                    <p class="text-xs font-semibold uppercase tracking-wide">No legs added</p>
+                    <p class="text-[10px] mt-1">Click a strike row or open Presets ↑</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stats Panel -->
+              <div class="lg:w-64 shrink-0 flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label">Net Premium</span>
+                    <span id="sbNetPremium" class="sb-stat-value">—</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label">Max Profit</span>
+                    <span id="sbMaxProfit" class="sb-stat-value text-green-500">—</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label">Max Loss</span>
+                    <span id="sbMaxLoss" class="sb-stat-value text-red-500">—</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label">Risk / Reward</span>
+                    <span id="sbRiskReward" class="sb-stat-value">—</span>
+                  </div>
+                </div>
+                <div class="sb-stat-card col-span-2">
+                  <span class="sb-stat-label">Breakeven(s)</span>
+                  <span id="sbBreakevens" class="sb-stat-value text-yellow-500 dark:text-yellow-400 text-sm">—</span>
+                </div>
+                <div class="sb-stat-card">
+                  <span class="sb-stat-label">Strategy Type</span>
+                  <span id="sbStrategyName" class="sb-stat-value text-cyber-blue text-xs">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Payoff Chart -->
+            <div class="mt-1 relative" id="sbChartWrapper" style="display:none;">
+              <div class="flex justify-between items-center mb-3">
+                <h4 class="text-xs font-bold uppercase tracking-widest text-gray-500">P&L Payoff at Expiration</h4>
+                <div class="flex gap-3 text-[10px] text-gray-500 font-semibold uppercase tracking-wide">
+                  <span class="flex items-center gap-1"><span class="w-3 h-1 inline-block bg-green-500 rounded"></span>Profit Zone</span>
+                  <span class="flex items-center gap-1"><span class="w-3 h-1 inline-block bg-red-500 rounded"></span>Loss Zone</span>
+                </div>
+              </div>
+              <div class="relative h-[280px] w-full">
+                <canvas id="sbPayoffChart"></canvas>
+              </div>
+              <div class="mt-2 text-center text-[10px] text-gray-400">Scroll to zoom · Drag to pan · Double-click to reset</div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- CAGR Modal -->
+  <div id="cagrModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[99999] hidden flex-col items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div class="glass-panel p-4 md:p-6 rounded-2xl w-full max-w-md flex flex-col gap-4 transform scale-95 transition-transform duration-200 border border-gray-200 dark:border-white/20" id="cagrModalBox">
+      <div class="flex justify-between items-center shrink-0 border-b border-gray-200 dark:border-white/10 pb-3">
+        <h3 class="text-base md:text-xl font-bold text-gray-900 dark:text-white tracking-wide flex items-center gap-2">
+          <i class="ph-bold ph-chart-line-up text-cyber-red"></i> Stock Price CAGR
+        </h3>
+        <button id="cagrModalClose" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"><i class="ph-bold ph-x text-xl md:text-2xl"></i></button>
+      </div>
+      <div id="cagrStandardResults" class="flex flex-col gap-2"></div>
+      <div class="mt-2 border-t border-gray-200 dark:border-white/10 pt-4 flex flex-col gap-3">
+        <h4 class="text-xs font-bold text-gray-500 uppercase tracking-widest">Custom Period</h4>
+        <div class="flex gap-2">
+          <input type="number" id="cagrCustomYears" placeholder="Years (e.g. 2.5)" class="flex-1 bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-red outline-none shadow-inner font-medium">
+          <button id="cagrCustomCalcBtn" class="glass-btn px-4 py-2 rounded-lg text-xs font-bold text-gray-900 dark:text-white transition-colors uppercase tracking-widest shadow-md">Calculate</button>
+        </div>
+        <div id="cagrCustomResult" class="hidden flex-col items-center justify-center p-3 mt-2 bg-white/30 dark:bg-black/30 rounded-xl border border-gray-200 dark:border-white/10"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comprehensive CAGR Modal -->
+  <div id="compCagrModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[99999] hidden flex-col items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div class="glass-panel p-4 md:p-6 rounded-2xl w-full max-w-4xl flex flex-col gap-4 transform scale-95 transition-transform duration-200 border border-gray-200 dark:border-white/20" id="compCagrModalBox">
+      <div class="flex justify-between items-center shrink-0 border-b border-gray-200 dark:border-white/10 pb-3">
+        <h3 class="text-base md:text-xl font-bold text-gray-900 dark:text-white tracking-wide flex items-center gap-2">
+          <i class="ph-bold ph-trend-up text-green-700 dark:text-green-500"></i> Comprehensive CAGR
+        </h3>
+        <button id="compCagrModalClose" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"><i class="ph-bold ph-x text-xl md:text-2xl"></i></button>
+      </div>
+      
+      <div class="flex items-center gap-2 mb-2">
+          <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Custom Period (Years):</span>
+          <input type="number" id="compCagrCustomInput" value="10" class="w-20 bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded-lg px-2 py-1 text-xs text-gray-900 dark:text-white focus:border-green-700 dark:focus:border-green-500 outline-none shadow-inner font-medium text-center">
+          <button id="compCagrCustomBtn" class="glass-btn px-3 py-1 rounded-lg text-[10px] font-bold text-gray-900 dark:text-white transition-colors uppercase shadow-md">Update</button>
+      </div>
+
+      <div class="overflow-x-auto hide-scroll-x flex-1">
+          <table class="responsive-table w-full text-left border-collapse text-xs md:text-sm min-w-[600px]">
+              <thead>
+                  <tr>
+                      <th class="text-green-700 dark:text-green-500 font-bold uppercase tracking-wide text-[10px] md:text-xs bg-white/30 dark:bg-black/30 rounded-tl-lg">Metric</th>
+                      <th class="text-green-700 dark:text-green-500 font-bold uppercase tracking-wide text-[10px] md:text-xs bg-white/30 dark:bg-black/30 text-right">1 Year</th>
+                      <th class="text-green-700 dark:text-green-500 font-bold uppercase tracking-wide text-[10px] md:text-xs bg-white/30 dark:bg-black/30 text-right">3 Year</th>
+                      <th class="text-green-700 dark:text-green-500 font-bold uppercase tracking-wide text-[10px] md:text-xs bg-white/30 dark:bg-black/30 text-right">5 Year</th>
+                      <th class="text-green-700 dark:text-green-500 font-bold uppercase tracking-wide text-[10px] md:text-xs bg-white/30 dark:bg-black/30 text-right rounded-tr-lg">Custom</th>
+                  </tr>
+              </thead>
+              <tbody id="compCagrTableBody" class="table-row-group"></tbody>
+          </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div id="settingsPanel" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[99999] hidden flex-col items-center justify-center p-4 transition-all">
+    <div class="glass-panel p-5 md:p-6 rounded-2xl w-full max-w-lg flex flex-col border border-gray-200 dark:border-white/20 max-h-[90vh]">
+      <div class="flex justify-between items-center mb-3 md:mb-4 shrink-0">
+        <h3 class="text-base md:text-lg font-bold text-cyber-red uppercase tracking-wide"><i class="ph-bold ph-key"></i> Configuration</h3>
+        <button id="settingsClose" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"><i class="ph-bold ph-x text-xl md:text-2xl"></i></button>
+      </div>
+      <p class="text-[10px] md:text-[11px] text-gray-500 dark:text-gray-400 mb-3 md:mb-4 shrink-0">Keys stored securely in your local browser storage.</p>
+      <div class="flex flex-col gap-4 overflow-y-auto pr-2 pb-2">
+        <div>
+          <h4 class="text-[10px] md:text-xs font-bold text-gray-700 dark:text-gray-400 uppercase mb-1.5 md:mb-2 flex items-center gap-2"><i class="ph-fill ph-database text-cyber-red"></i> Eulerpool API Key</h4>
+          <input id="eulerpoolKeyInput" type="text" placeholder="Eulerpool API Key" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none shadow-inner font-medium">
+        </div>
+        <div>
+          <h4 class="text-[10px] md:text-xs font-bold text-gray-700 dark:text-gray-400 uppercase mb-1.5 md:mb-2 flex items-center gap-2"><i class="ph-fill ph-file-text text-cyber-blue"></i> Finnhub API (SEC Filings)</h4>
+          <input id="finnhubKeyInput" type="text" placeholder="Finnhub API Key" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none shadow-inner font-medium">
+        </div>
+        <div>
+          <h4 class="text-[10px] md:text-xs font-bold text-gray-700 dark:text-gray-400 uppercase mb-1.5 md:mb-2 flex items-center gap-2"><i class="ph-fill ph-scales text-amber-500"></i> FMP API (Estimates)</h4>
+          <input id="fmpKeyInput" type="text" placeholder="FMP API Key" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none shadow-inner font-medium">
+        </div>
+        <div>
+          <h4 class="text-[10px] md:text-xs font-bold text-gray-700 dark:text-gray-400 uppercase mb-1.5 md:mb-2 flex items-center gap-2"><i class="ph-fill ph-magic-wand text-purple-500"></i> Gemini API (AI Reports)</h4>
+          <input id="geminiKeyInput" type="password" placeholder="Gemini API Key" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none shadow-inner font-medium">
+        </div>
+        <div>
+          <h4 class="text-[10px] md:text-xs font-bold text-gray-700 dark:text-gray-400 uppercase mb-1.5 md:mb-2 flex items-center gap-2"><i class="ph-fill ph-chart-line-up text-green-500"></i> Alpaca API (Charts)</h4>
+          <input id="alpacaKeyInput" type="text" placeholder="Alpaca Key ID" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none mb-2 shadow-inner font-medium">
+          <input id="alpacaSecretInput" type="password" placeholder="Alpaca Secret Key" class="w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none shadow-inner font-medium">
+        </div>
+      </div>
+      <div class="pt-3 shrink-0">
+          <button data-save-key="ft" class="glass-btn px-4 py-2 rounded-lg text-gray-900 dark:text-white text-[10px] md:text-xs font-bold w-full transition-colors uppercase tracking-widest shadow-md">Save Keys</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Alert Modal -->
+  <div id="customModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[999999] hidden flex-col items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div class="glass-panel p-5 md:p-6 rounded-2xl w-full max-w-sm flex flex-col gap-3 md:gap-4 transform scale-95 transition-transform duration-200 border border-gray-200 dark:border-white/20" id="customModalBox">
+      <h3 id="customModalTitle" class="text-base md:text-lg font-bold text-cyber-red uppercase tracking-wide"></h3>
+      <p id="customModalMsg" class="text-xs md:text-sm text-gray-700 dark:text-gray-300"></p>
+      <input type="text" id="customModalInput" class="hidden w-full bg-white/50 dark:bg-black/40 border border-gray-300 dark:border-white/10 rounded-lg px-3 py-2 text-xs md:text-sm text-gray-900 dark:text-white focus:border-cyber-blue outline-none shadow-inner font-medium">
+      <div class="flex justify-end gap-2 md:gap-3 mt-2 md:mt-4">
+        <button id="customModalCancel" class="px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors uppercase tracking-wide">Cancel</button>
+        <button id="customModalConfirm" class="glass-btn px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold text-gray-900 dark:text-white transition-colors shadow-sm uppercase tracking-wide">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Earnings Calendar Modal -->
+  <div id="calendarModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[99999] hidden flex-col items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div class="glass-panel p-4 md:p-6 rounded-2xl w-full max-w-4xl flex flex-col gap-4 transform scale-95 transition-transform duration-200 border border-gray-200 dark:border-white/20" id="calendarModalBox">
+      <div class="flex justify-between items-center shrink-0 border-b border-gray-200 dark:border-white/10 pb-3">
+        <h3 id="calendarModalTitle" class="text-base md:text-xl font-bold text-gray-900 dark:text-white tracking-wide flex items-center gap-2">
+          <i class="ph-fill ph-calendar text-cyber-blue"></i> Earnings & EPS
+        </h3>
+        <button id="calendarModalClose" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"><i class="ph-bold ph-x text-xl md:text-2xl"></i></button>
+      </div>
+      <div id="calendarModalContent" class="relative w-full max-h-[75vh] min-h-[400px] overflow-y-auto flex flex-col gap-5 pr-2"></div>
+    </div>
+  </div>
+
+  <div id="watchlistOverlay" class="fixed inset-0 bg-white/50 dark:bg-black/50 backdrop-blur-xl z-[99999] hidden flex-col transition-all duration-300 opacity-0 scale-95">
+    <div class="w-full p-4 md:p-6 flex justify-between items-center border-b border-gray-200 dark:border-white/10 glass-panel shrink-0">
+      <h2 class="text-xl md:text-2xl font-bold uppercase tracking-wide text-cyber-red flex items-center gap-3"><i class="ph-fill ph-list-star"></i> My Watchlists</h2>
+      <button id="closeWatchlistBtn" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"><i class="ph-bold ph-x text-3xl"></i></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 md:p-8">
+      <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row gap-6 w-full items-start">
+        <div class="glass-panel p-5 rounded-2xl w-full lg:w-1/4 flex flex-col gap-4 relative lg:sticky lg:top-0 lg:z-30 shrink-0">
+          <div class="flex justify-between items-center border-b border-gray-200 dark:border-white/10 pb-3">
+            <h3 class="font-bold uppercase tracking-wide text-sm text-gray-800 dark:text-gray-200">Watchlists</h3>
+            <button id="wlCreateBtn" class="text-cyber-red hover:text-red-500 transition-colors" title="Create Watchlist"><i class="ph-bold ph-plus text-lg"></i></button>
+          </div>
+          <div id="wlSidebarList" class="flex flex-col gap-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+        </div>
+        <div class="glass-panel p-5 rounded-2xl w-full lg:w-3/4 flex flex-col gap-5 z-20 min-h-[600px]">
+          <div id="wlEmptyState" class="hidden flex-col items-center justify-center p-12 text-gray-500 h-full">
+            <i class="ph-thin ph-list-dashes text-6xl mb-4 text-cyber-red/30"></i>
+            <p class="font-semibold tracking-wide uppercase text-sm">Select or Create a Watchlist</p>
+          </div>
+          <div id="wlActiveArea" class="flex flex-col gap-5 w-full">
+            <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 border-b border-gray-200 dark:border-white/10 pb-4">
+              <div class="flex items-center gap-3 shrink-0">
+                <h2 id="wlActiveTitle" class="font-bold text-xl uppercase tracking-wide text-gray-900 dark:text-white"></h2>
+                <button id="wlHeatmapBtn" class="text-gray-500 hover:text-cyber-blue transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold uppercase tracking-wide ml-2 bg-white/30 dark:bg-black/30 px-2 py-1 rounded" title="Open Heatmap"><i class="ph-bold ph-squares-four text-lg"></i> Heatmap</button>
+                <button id="wlRenameBtn" class="text-gray-500 hover:text-cyber-blue transition-colors" title="Rename"><i class="ph-bold ph-pencil-simple text-lg"></i></button>
+                <button id="wlDeleteBtn" class="text-gray-500 hover:text-cyber-red transition-colors" title="Delete"><i class="ph-bold ph-trash text-lg"></i></button>
+              </div>
+              <div class="flex flex-wrap md:flex-nowrap items-center gap-3 w-full xl:w-auto" id="wlAddControls">
+                <div class="flex relative w-full md:w-56 shrink-0">
+                  <input type="text" id="wlAddInput" placeholder="Add Symbol (e.g. NVDA)" autocomplete="off" class="w-full glass-panel border border-gray-300 dark:border-white/10 rounded-lg py-2 pl-3 pr-10 text-xs uppercase focus:border-cyber-red outline-none shadow-inner text-gray-900 dark:text-white font-medium tracking-wide">
+                  <button id="wlAddBtn" class="absolute right-2 top-1/2 -translate-y-1/2 text-cyber-red hover:text-red-500"><i class="ph-bold ph-plus-circle text-lg"></i></button>
+                </div>
+              </div>
+            </div>
+            <div class="overflow-x-auto relative min-h-[300px]">
+              <table class="responsive-table w-full text-left border-collapse text-sm min-w-[500px]">
+                <thead>
+                  <tr>
+                    <th class="text-cyber-red font-bold uppercase tracking-wide text-xs bg-white/30 dark:bg-black/30 w-full text-left cursor-default">Symbol</th>
+                    <th class="text-cyber-red font-bold uppercase tracking-wide text-xs bg-white/30 dark:bg-black/30 text-right cursor-default">Price</th>
+                    <th class="text-cyber-red font-bold uppercase tracking-wide text-xs bg-white/30 dark:bg-black/30 text-right cursor-default">Day Change</th>
+                    <th class="text-cyber-red font-bold uppercase tracking-wide text-xs text-right bg-white/30 dark:bg-black/30">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="wlTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="heatmapModal" class="fixed inset-0 bg-white/50 dark:bg-black/50 backdrop-blur-xl z-[999999] hidden flex-col transition-all duration-300 opacity-0 scale-95">
+    <div class="w-full p-4 md:p-6 flex justify-between items-center border-b border-gray-200 dark:border-white/10 glass-panel shrink-0">
+      <h2 id="heatmapModalTitle" class="text-xl md:text-2xl font-bold uppercase tracking-wide text-cyber-red flex items-center gap-3"><i class="ph-fill ph-squares-four"></i> Heatmap</h2>
+      <button id="closeHeatmapBtn" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"><i class="ph-bold ph-x text-3xl"></i></button>
+    </div>
+    <div class="flex-1 p-2 md:p-4 flex flex-col items-center w-full">
+        <div id="heatmapContainer" class="w-full h-[70vh] max-w-[1600px] relative bg-black">
+            <!-- Heatmap blocks rendered here -->
+        </div>
+    </div>
+  </div>
+
+    <script src="01-core-state.js"></script>
+    <script src="02-navigation-events.js"></script>
+    <script src="02b-search-profile.js"></script>
+    <script src="03a-data-loader.js"></script>
+    <script src="03b-statements.js"></script>
+    <script src="03c-valuation.js"></script>
+    <script src="03d-projections.js"></script>
+    <script src="04a-stock-chart.js"></script>
+    <script src="04b-visuals-chart.js"></script>
+    <script src="04c-sankey.js"></script>
+    <script src="05-watchlist-calendar-ai.js"></script>
+    <script src="06-options.js"></script>
+    <script src="06b-strategy-builder.js"></script>
+
+  <!-- ─── LEG ADD MODAL ─── -->
+  <div id="sbLegModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] hidden flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl p-5 w-full max-w-sm flex flex-col gap-4 border border-gray-200 dark:border-white/20 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 id="sbLegModalTitle" class="font-black text-lg text-gray-900 dark:text-white uppercase tracking-wide">Add Leg</h3>
+        <button onclick="document.getElementById('sbLegModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-900 dark:hover:text-white"><i class="ph-bold ph-x text-xl"></i></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="text-[10px] uppercase tracking-widest font-bold text-gray-500">Type</label>
+          <div class="flex rounded-lg overflow-hidden border border-gray-200 dark:border-white/10">
+            <button id="sbLegTypeCall"  onclick="sbSetType('call')"  class="flex-1 py-2 text-xs font-bold uppercase bg-green-500 text-white transition-colors">Call</button>
+            <button id="sbLegTypePut"   onclick="sbSetType('put')"   class="flex-1 py-2 text-xs font-bold uppercase bg-white/50 dark:bg-black/30 text-gray-500 transition-colors">Put</button>
+            <button id="sbLegTypeStock" onclick="sbSetType('stock')" class="flex-1 py-2 text-xs font-bold uppercase bg-white/50 dark:bg-black/30 text-gray-500 transition-colors">Stock</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-[10px] uppercase tracking-widest font-bold text-gray-500">Action</label>
+          <div class="flex rounded-lg overflow-hidden border border-gray-200 dark:border-white/10">
+            <button id="sbLegActionBuy" onclick="sbSetAction('buy')" class="flex-1 py-2 text-xs font-bold uppercase bg-cyber-blue text-black transition-colors">Buy</button>
+            <button id="sbLegActionSell" onclick="sbSetAction('sell')" class="flex-1 py-2 text-xs font-bold uppercase bg-white/50 dark:bg-black/30 text-gray-500 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors">Sell</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label id="sbStrikePriceLabel" class="text-[10px] uppercase tracking-widest font-bold text-gray-500">Strike Price</label>
+          <input id="sbLegStrike" type="number" step="0.5" class="bg-white/50 dark:bg-black/50 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 dark:text-white outline-none focus:border-cyber-blue" placeholder="0.00"/>
+        </div>
+        <div id="sbPremiumRow" class="flex flex-col gap-1">
+          <label class="text-[10px] uppercase tracking-widest font-bold text-gray-500">Premium (per share)</label>
+          <input id="sbLegPremium" type="number" step="0.01" min="0" class="bg-white/50 dark:bg-black/50 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 dark:text-white outline-none focus:border-cyber-blue" placeholder="0.00"/>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label id="sbQtyLabel" class="text-[10px] uppercase tracking-widest font-bold text-gray-500">Quantity (lots)</label>
+          <input id="sbLegQty" type="number" min="1" max="10000" value="1" class="bg-white/50 dark:bg-black/50 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 dark:text-white outline-none focus:border-cyber-blue"/>
+        </div>
+        <div id="sbExpiryRow" class="flex flex-col gap-1">
+          <label class="text-[10px] uppercase tracking-widest font-bold text-gray-500">Expiration</label>
+          <input id="sbLegExpiry" type="text" readonly class="bg-white/50 dark:bg-black/50 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm font-bold text-gray-900 dark:text-white outline-none cursor-not-allowed opacity-70" placeholder="—"/>
+        </div>
+      </div>
+
+      <!-- IV / Delta display -->
+      <div id="sbLegInfoRow" class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
+        <div class="text-center">
+          <div class="text-[9px] uppercase tracking-widest text-gray-400 font-semibold">IV</div>
+          <div id="sbLegIV" class="text-sm font-bold text-cyber-blue mt-0.5">—</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[9px] uppercase tracking-widest text-gray-400 font-semibold">Delta</div>
+          <div id="sbLegDelta" class="text-sm font-bold text-cyber-amber mt-0.5">—</div>
+        </div>
+        <div class="text-center">
+          <div class="text-[9px] uppercase tracking-widest text-gray-400 font-semibold">OI</div>
+          <div id="sbLegOI" class="text-sm font-bold text-gray-600 dark:text-gray-300 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <button id="sbLegAddBtn" onclick="sbConfirmAddLeg()" class="w-full py-3 rounded-xl bg-cyber-blue text-black font-black uppercase tracking-wider text-sm hover:brightness-110 transition-all shadow-lg">
+        <i class="ph-bold ph-plus mr-1"></i> Add to Strategy
+      </button>
+    </div>
+  </div>
+
+  <style>
+    .sb-preset-btn {
+      padding: 4px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 999px;
+      border: 1px solid rgba(0,212,255,0.3);
+      color: #00d4ff;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .sb-preset-btn:hover {
+      background: rgba(0,212,255,0.1);
+    }
+    .sb-stat-card {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+    }
+    .dark .sb-stat-card { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.07); }
+    html:not(.dark) .sb-stat-card { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.08); }
+    .sb-stat-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; }
+    .sb-stat-value { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; color: inherit; }
+    .sb-leg-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid;
+      transition: all 0.15s;
+    }
+    .sb-leg-buy { border-color: rgba(0,212,255,0.3); background: rgba(0,212,255,0.05); }
+    .sb-leg-sell { border-color: rgba(255,184,0,0.3); background: rgba(255,184,0,0.05); }
+  </style>
+
+</body>
+</html>
