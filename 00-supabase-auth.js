@@ -1,23 +1,33 @@
 // 00-supabase-auth.js
 
-// TODO: Replace with your actual Supabase Project URL
-const SUPABASE_URL = localStorage.getItem("ra_supabase_url") || 'https://lbitbewvigtotjnadgae.supabase.co'; 
-// Using the publishable key from your screenshot
-const SUPABASE_ANON_KEY = 'sb_publishable_nFouLjB0VbUAvmmQhiCk-Q_HgRCbTEC'; 
-
 let supabaseClient = null;
 let currentUser = null;
 
-if (window.supabase) {
-    try {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    } catch (e) {
-        console.error("Supabase init error:", e);
-    }
-}
-
 async function initAuth() {
-    if (!supabaseClient) return;
+    let supabaseUrl = localStorage.getItem("ra_supabase_url") || '';
+    let supabaseAnonKey = '';
+    
+    try {
+        const configRes = await window.proxyFetch('config', '');
+        if (configRes.ok) {
+            const config = await configRes.json();
+            supabaseUrl = config.supabaseUrl || supabaseUrl;
+            supabaseAnonKey = config.supabaseAnonKey || '';
+        }
+    } catch(e) {
+        console.error("Failed to load Supabase config:", e);
+    }
+    
+    if (window.supabase && supabaseUrl && supabaseAnonKey) {
+        try {
+            supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+        } catch (e) {
+            console.error("Supabase init error:", e);
+            return;
+        }
+    } else {
+        return;
+    }
     
     // Get current session on load
     const { data: { session }, error } = await supabaseClient.auth.getSession();

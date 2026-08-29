@@ -67,7 +67,9 @@ exports.handler = async (event, context) => {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         alpacaKey: process.env.ALPACA_KEY || process.env.VITE_ALPACA_KEY,
-                        alpacaSecret: process.env.ALPACA_SECRET || process.env.VITE_ALPACA_SECRET
+                        alpacaSecret: process.env.ALPACA_SECRET || process.env.VITE_ALPACA_SECRET,
+                        supabaseUrl: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
+                        supabaseAnonKey: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
                     })
                 };
             }
