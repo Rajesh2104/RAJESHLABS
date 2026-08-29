@@ -83,12 +83,14 @@
             const chunk = symbols.slice(i, i + chunkSize);
             try {
                 let marketCaps = {};
+                let names = {};
                 try {
                     const fmpRes = await proxyFetch('fmp', `/api/v3/quote/${chunk.join(',')}`);
                     if (fmpRes.ok) {
                         const fmpData = await fmpRes.json();
                         fmpData.forEach(q => {
                             marketCaps[q.symbol] = q.marketCap || 1; 
+                            names[q.symbol] = q.name || q.symbol;
                         });
                     }
                 } catch(e) { console.error("FMP quote error:", e); }
@@ -99,6 +101,7 @@
                     for (const sym in data) {
                         results[sym] = data[sym];
                         results[sym].marketCap = marketCaps[sym] || 1;
+                        results[sym].name = names[sym] || sym;
                     }
                 }
             } catch(e) { console.error("Alpaca snapshot error:", e); }
@@ -142,21 +145,29 @@
 
       tbody.innerHTML = w.symbols.map(sym => {
         return `<tr class="hover:bg-gray-100 dark:hover:bg-white/5 transition-colors group border-b border-gray-200 dark:border-white/10 last:border-0">
-            <td class="font-bold cursor-pointer tabular-nums tracking-wide text-gray-900 dark:text-gray-100 hover:text-cyber-red dark:hover:text-cyber-red transition-colors py-3 w-1/3" onclick="selectWatchlistSymbol('${sym}')" title="Analyze ${sym}">${sym} <i class="ph-bold ph-arrow-up-right text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"></i></td>
-            <td class="text-right py-3 font-semibold text-gray-500 w-1/4" id="wl-price-${sym}"><i class="ph-bold ph-spinner-gap animate-spin inline-block"></i></td>
-            <td class="text-right py-3 font-semibold text-gray-500 w-1/4" id="wl-change-${sym}">--</td>
-            <td class="text-right py-3 w-1/6">${w.locked ? '' : `<button onclick="removeWlSymbol('${sym}')" class="text-gray-400 hover:text-cyber-red transition-colors p-1" title="Remove Symbol"><i class="ph-bold ph-trash"></i></button>`}</td>
+            <td class="py-3 px-4 cursor-pointer" onclick="selectWatchlistSymbol('${sym}')" title="Analyze ${sym}">
+                <div class="font-bold text-sm text-gray-900 dark:text-gray-100 group-hover:text-cyber-red dark:group-hover:text-cyber-red transition-colors" id="wl-name-${sym}">${sym} <i class="ph-bold ph-arrow-up-right text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"></i></div>
+                <div class="text-[11px] font-semibold tracking-wider text-gray-500 mt-0.5">${sym}</div>
+            </td>
+            <td class="py-3 px-4 font-semibold text-gray-500" id="wl-price-${sym}"><i class="ph-bold ph-spinner-gap animate-spin inline-block"></i></td>
+            <td class="py-3 px-4 font-semibold text-gray-500" id="wl-change-${sym}">--</td>
+            <td class="text-right py-3 px-4">${w.locked ? '' : `<button onclick="removeWlSymbol('${sym}')" class="text-gray-400 hover:text-cyber-red transition-colors p-1" title="Remove Symbol"><i class="ph-bold ph-trash"></i></button>`}</td>
           </tr>`;
       }).join('');
 
       const prices = await fetchWatchlistPrices(w.symbols);
       
       w.symbols.forEach(sym => {
+          const nCell = $(`wl-name-${sym}`);
           const pCell = $(`wl-price-${sym}`);
           const cCell = $(`wl-change-${sym}`);
           if (!pCell || !cCell) return;
           
           const data = prices[sym];
+          if (data && nCell && data.name) {
+              nCell.innerHTML = `${data.name} <i class="ph-bold ph-arrow-up-right text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"></i>`;
+          }
+          
           if (data && (data.latestTrade || data.dailyBar) && data.prevDailyBar) {
               const price = data.latestTrade?.p || data.dailyBar?.c || 0;
               const prev = data.prevDailyBar?.c || price;
@@ -167,11 +178,14 @@
               const color = isUp ? 'text-green-600 dark:text-cyber-green' : 'text-red-600 dark:text-cyber-red';
               const sign = isUp ? '+' : '';
               
-              pCell.innerHTML = `<span class="text-gray-900 dark:text-gray-100 tabular-nums">$${price.toFixed(2)}</span>`;
-              cCell.innerHTML = `<span class="${color} tabular-nums">${sign}${change.toFixed(2)} (${sign}${changePct.toFixed(2)}%)</span>`;
+              pCell.innerHTML = `<span class="text-gray-900 dark:text-gray-100 tabular-nums font-medium">$${price.toFixed(2)}</span>`;
+              cCell.innerHTML = `
+                <div class="${color} tabular-nums font-medium">${sign}${change.toFixed(2)}</div>
+                <div class="${color} tabular-nums text-xs opacity-80">(${sign}${changePct.toFixed(2)}%)</div>
+              `;
           } else {
-              pCell.innerHTML = `<span class="text-gray-500 text-[10px] uppercase">N/A</span>`;
-              cCell.innerHTML = `<span class="text-gray-500">--</span>`;
+              pCell.innerHTML = `<span class="text-gray-500 text-[10px] uppercase font-medium">N/A</span>`;
+              cCell.innerHTML = `<span class="text-gray-500 font-medium">--</span>`;
           }
       });
     }
